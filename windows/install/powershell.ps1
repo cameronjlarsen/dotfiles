@@ -171,13 +171,17 @@ $ENV:FZF_CTRL_R_OPTS=@"
 
 $ENV:FZF_ALT_C_OPTS="--preview 'tree -C {}'"
 
-# zoxide/fnm/starship/git-wt each spawn a process to print their init script; spawning is the
-# expensive part on Windows, so their output is cached to disk (one file per tool, since some
-# outputs contain a `using` statement that must be first in whatever it's evaluated in) and
-# re-run only via Update-ShellInitCache (call it after upgrading any of these tools).
+# zoxide/starship/git-wt print a static init script, so their output is cached to disk (one file
+# per tool, since some outputs contain a `using` statement that must be first in whatever it's
+# evaluated in) and re-run only via Update-ShellInitCache (call it after upgrading any of these
+# tools). starship needs --print-full-init: its plain `init` output is a lazy stub that re-spawns
+# starship.exe on every launch anyway, defeating the cache. fnm's `env --use-on-cd` is NOT cached:
+# it mints a per-process "multishell" directory so each shell can have its own active Node
+# version, and caching that output pins every shell to one stale process's directory, breaking
+# that isolation (confirmed: a shell using the cached PATH would follow the same symlink another
+# shell's `fnm use` just repointed).
 $script:initCacheFiles = [ordered]@{
     zoxide          = Join-Path $script:cacheDir 'shell-init-zoxide.ps1'
-    fnmEnv          = Join-Path $script:cacheDir 'shell-init-fnm-env.ps1'
     fnmCompletions  = Join-Path $script:cacheDir 'shell-init-fnm-completions.ps1'
     starship        = Join-Path $script:cacheDir 'shell-init-starship.ps1'
     gitwt           = Join-Path $script:cacheDir 'shell-init-gitwt.ps1'
@@ -185,16 +189,45 @@ $script:initCacheFiles = [ordered]@{
 
 function Update-ShellInitCache {
     Set-Content -Path $script:initCacheFiles.zoxide -Value $(if (Get-Command zoxide -ErrorAction SilentlyContinue) { zoxide init powershell | Out-String } else { "" }) -Encoding utf8
-    Set-Content -Path $script:initCacheFiles.fnmEnv -Value $(if (Get-Command fnm -ErrorAction SilentlyContinue) { fnm env --use-on-cd | Out-String } else { "" }) -Encoding utf8
     Set-Content -Path $script:initCacheFiles.fnmCompletions -Value $(if (Get-Command fnm -ErrorAction SilentlyContinue) { fnm completions | Out-String } else { "" }) -Encoding utf8
-    Set-Content -Path $script:initCacheFiles.starship -Value $(if (Get-Command starship -ErrorAction SilentlyContinue) { starship init powershell | Out-String } else { "" }) -Encoding utf8
-    Set-Content -Path $script:initCacheFiles.gitwt -Value $(if (Get-Command git-wt -ErrorAction SilentlyContinue) { git-wt config shell init powershell | Out-String } else { "" }) -Encoding utf8
+    Set-Content -Path $script:initCacheFiles.starship -Value $(if (Get-Command starship -ErrorAction SilentlyContinue) { starship init powershell --print-full-init | Out-String } else { "" }) -Encoding utf8
+
+    # git-wt's own generated init script re-spawns git-wt.exe every shell launch just to fetch its
+    # tab-completion registration, which is static (a function of the installed binary, not of
+    # session state). Resolve that spawn once here via the same env vars git-wt's own generator
+    # uses, and splice the result in with the static function wrapper (extracted via the language
+    # parser, not text matching, so it survives cosmetic changes to git-wt's generated comments).
+    # Falls back to caching the raw (spawn-per-launch) generator if that shape ever changes.
+    $gitwtCache = ""
+    $gitwtCmd = Get-Command git-wt -ErrorAction SilentlyContinue
+    if ($gitwtCmd) {
+        $raw = git-wt config shell init powershell | Out-String
+        $tokens = $null; $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$tokens, [ref]$parseErrors)
+        $funcAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'git-wt' }, $true)
+        if ($funcAst -and -not $parseErrors) {
+            $prevComplete = $env:COMPLETE; $prevName = $env:WORKTRUNK_COMPLETE_NAME
+            $env:COMPLETE = 'powershell'; $env:WORKTRUNK_COMPLETE_NAME = 'git-wt'
+            try {
+                $completionScript = & $gitwtCmd.Source 2>$null | Out-String
+            } finally {
+                if ($null -eq $prevComplete) { Remove-Item Env:\COMPLETE -ErrorAction SilentlyContinue } else { $env:COMPLETE = $prevComplete }
+                if ($null -eq $prevName) { Remove-Item Env:\WORKTRUNK_COMPLETE_NAME -ErrorAction SilentlyContinue } else { $env:WORKTRUNK_COMPLETE_NAME = $prevName }
+            }
+            $gitwtCache = $funcAst.Extent.Text + "`n" + $completionScript
+        } else {
+            $gitwtCache = $raw
+        }
+    }
+    Set-Content -Path $script:initCacheFiles.gitwt -Value $gitwtCache -Encoding utf8
 }
 
 if ($script:initCacheFiles.Values | Where-Object { -not (Test-Path $_) }) { Update-ShellInitCache }
 
 Invoke-Expression (Get-Content -Path $script:initCacheFiles.zoxide -Raw)
-Invoke-Expression (Get-Content -Path $script:initCacheFiles.fnmEnv -Raw)
+if (Get-Command fnm -ErrorAction SilentlyContinue) {
+    fnm env --use-on-cd | Out-String | Invoke-Expression
+}
 Invoke-Expression (Get-Content -Path $script:initCacheFiles.fnmCompletions -Raw)
 Invoke-Expression (Get-Content -Path $script:initCacheFiles.starship -Raw)
 $prompt = ""
