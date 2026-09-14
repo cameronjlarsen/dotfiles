@@ -3,8 +3,16 @@
 if ($env:TERM -eq 'dumb' -or $env:CURSOR_AGENT -eq '1') { return }
 
 #Module imports
-if (-not (Get-Module -ListAvailable -Name PSCompletions)) {
-    Install-Module PSCompletions -Scope CurrentUser -Repository PSGallery -Force
+$script:cacheDir = Join-Path $env:LOCALAPPDATA 'pwsh-init-cache'
+if (-not (Test-Path $script:cacheDir)) { New-Item -ItemType Directory -Path $script:cacheDir -Force | Out-Null }
+
+# Skips the module scan after the first verified run; delete this file to force a recheck (e.g. after uninstalling PSCompletions).
+$pscVerifiedMarker = Join-Path $script:cacheDir 'PSCompletions.verified'
+if (-not (Test-Path $pscVerifiedMarker)) {
+    if (-not (Get-Module -ListAvailable -Name PSCompletions)) {
+        Install-Module PSCompletions -Scope CurrentUser -Repository PSGallery -Force
+    }
+    New-Item -ItemType File -Path $pscVerifiedMarker -Force | Out-Null
 }
 
 $script:PSCompletionsLoaded = $false
@@ -42,7 +50,9 @@ function Initialize-PsFzf {
     $script:PSFzfLoaded = $true
 }
 
-Import-Module -Name PSReadLine
+if (-not (Get-Module -Name PSReadLine)) {
+    Import-Module -Name PSReadLine
+}
 
 Set-PsReadlineOption -EditMode Vi
 Set-PsReadlineOption -BellStyle None
@@ -161,15 +171,32 @@ $ENV:FZF_CTRL_R_OPTS=@"
 
 $ENV:FZF_ALT_C_OPTS="--preview 'tree -C {}'"
 
-# add z for directory jumping
-Invoke-Expression (& { (zoxide init powershell | Out-String) })
+# zoxide/fnm/starship/git-wt each spawn a process to print their init script; spawning is the
+# expensive part on Windows, so their output is cached to disk (one file per tool, since some
+# outputs contain a `using` statement that must be first in whatever it's evaluated in) and
+# re-run only via Update-ShellInitCache (call it after upgrading any of these tools).
+$script:initCacheFiles = [ordered]@{
+    zoxide          = Join-Path $script:cacheDir 'shell-init-zoxide.ps1'
+    fnmEnv          = Join-Path $script:cacheDir 'shell-init-fnm-env.ps1'
+    fnmCompletions  = Join-Path $script:cacheDir 'shell-init-fnm-completions.ps1'
+    starship        = Join-Path $script:cacheDir 'shell-init-starship.ps1'
+    gitwt           = Join-Path $script:cacheDir 'shell-init-gitwt.ps1'
+}
 
-# fnm setup
-fnm env --use-on-cd | Out-String | Invoke-Expression
-fnm completions | Out-String | Invoke-Expression
+function Update-ShellInitCache {
+    Set-Content -Path $script:initCacheFiles.zoxide -Value $(if (Get-Command zoxide -ErrorAction SilentlyContinue) { zoxide init powershell | Out-String } else { "" }) -Encoding utf8
+    Set-Content -Path $script:initCacheFiles.fnmEnv -Value $(if (Get-Command fnm -ErrorAction SilentlyContinue) { fnm env --use-on-cd | Out-String } else { "" }) -Encoding utf8
+    Set-Content -Path $script:initCacheFiles.fnmCompletions -Value $(if (Get-Command fnm -ErrorAction SilentlyContinue) { fnm completions | Out-String } else { "" }) -Encoding utf8
+    Set-Content -Path $script:initCacheFiles.starship -Value $(if (Get-Command starship -ErrorAction SilentlyContinue) { starship init powershell | Out-String } else { "" }) -Encoding utf8
+    Set-Content -Path $script:initCacheFiles.gitwt -Value $(if (Get-Command git-wt -ErrorAction SilentlyContinue) { git-wt config shell init powershell | Out-String } else { "" }) -Encoding utf8
+}
 
-# starship prompt
-Invoke-Expression (&starship init powershell)
+if ($script:initCacheFiles.Values | Where-Object { -not (Test-Path $_) }) { Update-ShellInitCache }
+
+Invoke-Expression (Get-Content -Path $script:initCacheFiles.zoxide -Raw)
+Invoke-Expression (Get-Content -Path $script:initCacheFiles.fnmEnv -Raw)
+Invoke-Expression (Get-Content -Path $script:initCacheFiles.fnmCompletions -Raw)
+Invoke-Expression (Get-Content -Path $script:initCacheFiles.starship -Raw)
 $prompt = ""
 function Invoke-Starship-PreCommand {
     $current_location = $executionContext.SessionState.Path.CurrentLocation
@@ -182,4 +209,4 @@ function Invoke-Starship-PreCommand {
 }
 
 
-if (Get-Command git-wt -ErrorAction SilentlyContinue) { Invoke-Expression (& git-wt config shell init powershell | Out-String) }
+Invoke-Expression (Get-Content -Path $script:initCacheFiles.gitwt -Raw)
