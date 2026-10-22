@@ -34,12 +34,26 @@
         {
           "name": "1",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [
+            {
+              "id": "zen.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": []
         },
         {
           "name": "2",
           "layout": "BSP",
           "initial_workspace_rules": [
+            {
+              "id": "Slack.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": [
             {
               "id": "Slack.exe",
               "kind": "Exe",
@@ -56,7 +70,38 @@
               "kind": "Exe",
               "matching_strategy": "Equals"
             }
+          ],
+          "workspace_rules": [
+            {
+              "id": "olk.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
           ]
+        },
+        {
+          "name": "4",
+          "layout": "BSP",
+          "initial_workspace_rules": [
+            {
+              "id": "T3 Code (Nightly).exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": [
+            {
+              "id": "T3 Code (Nightly).exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ]
+        },
+        {
+          "name": "5",
+          "layout": "BSP",
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         }
       ]
     },
@@ -65,17 +110,20 @@
         {
           "name": "1",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         },
         {
           "name": "2",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         },
         {
           "name": "3",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         }
       ]
     },
@@ -84,12 +132,26 @@
         {
           "name": "1",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [
+            {
+              "id": "zen.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": []
         },
         {
           "name": "2",
           "layout": "BSP",
           "initial_workspace_rules": [
+            {
+              "id": "Slack.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": [
             {
               "id": "Slack.exe",
               "kind": "Exe",
@@ -106,7 +168,38 @@
               "kind": "Exe",
               "matching_strategy": "Equals"
             }
+          ],
+          "workspace_rules": [
+            {
+              "id": "olk.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
           ]
+        },
+        {
+          "name": "4",
+          "layout": "BSP",
+          "initial_workspace_rules": [
+            {
+              "id": "T3 Code (Nightly).exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": [
+            {
+              "id": "T3 Code (Nightly).exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ]
+        },
+        {
+          "name": "5",
+          "layout": "BSP",
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         }
       ]
     },
@@ -115,17 +208,20 @@
         {
           "name": "1",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         },
         {
           "name": "2",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         },
         {
           "name": "3",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         }
       ]
     },
@@ -134,17 +230,38 @@
         {
           "name": "1",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [
+            {
+              "id": "Grok Bot.exe",
+              "kind": "Exe",
+              "matching_strategy": "Equals"
+            }
+          ],
+          "workspace_rules": []
         },
         {
           "name": "2",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         },
         {
           "name": "3",
           "layout": "BSP",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [],
+          "workspace_rules": []
+        },
+        {
+          "name": "4",
+          "layout": "BSP",
+          "initial_workspace_rules": [],
+          "workspace_rules": []
+        },
+        {
+          "name": "5",
+          "layout": "BSP",
+          "initial_workspace_rules": [],
+          "workspace_rules": []
         }
       ]
     }
