@@ -51,6 +51,9 @@
 [includeIf "gitdir:/Users/"]
     path = ~/.config/git/config-mac
 
+[includeIf "gitdir/i:C:/"]
+	path = config-windows
+
 [pull]
 	rebase = true
 

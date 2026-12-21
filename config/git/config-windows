@@ -1,0 +1,11 @@
+[gpg "ssh"]
+	program = C:/Users/CameronLarsen/AppData/Local/Microsoft/WindowsApps/op-ssh-sign.exe
+
+[core]
+	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
+
+[mergetool "nvim"]
+	path = C:/Users/CameronLarsen/scoop/shims/nvim.exe
+
+[difftool "nvim"]
+	path = C:/Users/CameronLarsen/scoop/shims/nvim.exe
